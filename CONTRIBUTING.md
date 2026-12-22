@@ -26,6 +26,13 @@ fixes, new metrics or segmenters for the `hintauc` library, and reproduction rep
 5. Update the documentation that describes what you changed (`README.md`, `docs/`, or the README of the component).
 6. Open the pull request with a short description of the motivation and of how you tested it.
 
+## Platform checks
+
+The library job runs without PyTorch on Ubuntu and also checks Python 3.13 on Windows and macOS.
+It runs the demo and fast CPU example against the same recorded numbers on each platform.
+If they differ, report the runner, Python version and actual values in your pull request.
+Keep `examples/expected_numbers.json` unchanged when adding platform coverage.
+
 ## Style
 
 - Python 3.9 compatible, PEP 8, `snake_case`; docstrings for public functions of `hintauc`.
