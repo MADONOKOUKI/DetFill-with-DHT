@@ -15,11 +15,19 @@ jobs:
   library:
     # Python 3.9 (the replicability environment) is not available for ubuntu-latest (Ubuntu 26.04) runners, so the
     # 3.9 job runs on ubuntu-24.04.
-    runs-on: ${{ matrix.python-version == '3.9' && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.11", "3.12", "3.13", "3.14"]
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - {os: ubuntu-24.04, python-version: "3.9"}
+          - {os: macos-latest, python-version: "3.13"}
+          - {os: windows-latest, python-version: "3.13"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,15 +39,18 @@ jobs:
       # not -k "not detfill": the checkout directory DetFill-with-DHT matches that keyword and deselects every test
       - run: pytest tests -q --ignore=tests/test_detfill_loader.py
       - name: shell scripts parse (one bash -n per file; a single call only checks the first argument)
+        if: runner.os == 'Linux'
         run: |
           for f in replicability/run.sh replicability/conda_env.sh replicability/fetch_checkpoints.sh reproduce/examples/run_examples.sh reproduce/scripts/*.sh detfill/*.sh; do
             bash -n "$f" || exit 1
           done
       - name: demo and CPU quick start without PyTorch (Pillow backend; numbers must match the recorded ones)
         run: |
-          hintauc demo --out /tmp/demo
-          python examples/quickstart_cpu.py --fast --out /tmp/quickstart
-          python examples/check_expected.py /tmp/demo/result.json demo && python examples/check_expected.py /tmp/quickstart/result.json quickstart_fast
+          output="$(mktemp -d)"
+          hintauc demo --out "$output/demo"
+          python examples/quickstart_cpu.py --fast --out "$output/quickstart"
+          python examples/check_expected.py "$output/demo/result.json" demo
+          python examples/check_expected.py "$output/quickstart/result.json" quickstart_fast
 
   full:
     runs-on: ubuntu-latest
